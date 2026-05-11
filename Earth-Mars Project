@@ -1,0 +1,308 @@
+%General Mission Analysis Tool(GMAT) Script
+%Created: 2026-05-6 07:39:14 - Tristan Spearry
+
+
+%----------------------------------------
+%---------- Spacecraft
+%----------------------------------------
+
+Create Spacecraft Spacecraft;
+Spacecraft.DateFormat = TAIModJulian;
+Spacecraft.Epoch = '31918';
+Spacecraft.CoordinateSystem = EarthMJ2000Eq;
+Spacecraft.DisplayStateType = Keplerian;
+Spacecraft.SMA = 6677.999999999998;
+Spacecraft.ECC = 0;
+Spacecraft.INC = 0;
+Spacecraft.RAAN = 0;
+Spacecraft.AOP = 0;
+Spacecraft.TA = 0;
+Spacecraft.DryMass = 900;
+Spacecraft.Cd = 2.2;
+Spacecraft.Cr = 1.8;
+Spacecraft.DragArea = 15;
+Spacecraft.SRPArea = 1;
+Spacecraft.SPADDragScaleFactor = 1;
+Spacecraft.SPADSRPScaleFactor = 1;
+Spacecraft.AtmosDensityScaleFactor = 1;
+Spacecraft.ExtendedMassPropertiesModel = 'None';
+Spacecraft.NAIFId = -10018001;
+Spacecraft.NAIFIdReferenceFrame = -9018001;
+Spacecraft.OrbitColor = Red;
+Spacecraft.TargetColor = Teal;
+Spacecraft.OrbitErrorCovariance = [ 1e+70 0 0 0 0 0 ; 0 1e+70 0 0 0 0 ; 0 0 1e+70 0 0 0 ; 0 0 0 1e+70 0 0 ; 0 0 0 0 1e+70 0 ; 0 0 0 0 0 1e+70 ];
+Spacecraft.CdSigma = 1e+70;
+Spacecraft.CrSigma = 1e+70;
+Spacecraft.Id = 'SatId';
+Spacecraft.Attitude = CoordinateSystemFixed;
+Spacecraft.SPADSRPInterpolationMethod = Bilinear;
+Spacecraft.SPADSRPScaleFactorSigma = 1e+70;
+Spacecraft.SPADDragInterpolationMethod = Bilinear;
+Spacecraft.SPADDragScaleFactorSigma = 1e+70;
+Spacecraft.AtmosDensityScaleFactorSigma = 1e+70;
+Spacecraft.ModelFile = 'aura.3ds';
+Spacecraft.ModelOffsetX = 0;
+Spacecraft.ModelOffsetY = 0;
+Spacecraft.ModelOffsetZ = 0;
+Spacecraft.ModelRotationX = 0;
+Spacecraft.ModelRotationY = 0;
+Spacecraft.ModelRotationZ = 0;
+Spacecraft.ModelScale = 1;
+Spacecraft.AttitudeDisplayStateType = 'Quaternion';
+Spacecraft.AttitudeRateDisplayStateType = 'AngularVelocity';
+Spacecraft.AttitudeCoordinateSystem = EarthMJ2000Eq;
+Spacecraft.EulerAngleSequence = '321';
+
+
+
+%----------------------------------------
+%---------- ForceModels
+%----------------------------------------
+
+Create ForceModel EarthFM;
+EarthFM.CentralBody = Earth;
+EarthFM.PointMasses = {Mars, Sun};
+EarthFM.Drag = None;
+EarthFM.SRP = Off;
+EarthFM.RelativisticCorrection = Off;
+EarthFM.ErrorControl = RSSStep;
+
+Create ForceModel SunFM;
+SunFM.CentralBody = Sun;
+SunFM.PointMasses = {Earth, Mars, Sun};
+SunFM.Drag = None;
+SunFM.SRP = Off;
+SunFM.RelativisticCorrection = Off;
+SunFM.ErrorControl = RSSStep;
+
+Create ForceModel MarsFM;
+MarsFM.CentralBody = Mars;
+MarsFM.PointMasses = {Earth, Sun};
+MarsFM.Drag = None;
+MarsFM.SRP = Off;
+MarsFM.RelativisticCorrection = Off;
+MarsFM.ErrorControl = RSSStep;
+
+%----------------------------------------
+%---------- Propagators
+%----------------------------------------
+
+Create Propagator EarthProp;
+EarthProp.FM = EarthFM;
+EarthProp.Type = RungeKutta89;
+EarthProp.InitialStepSize = 60;
+EarthProp.Accuracy = 9.999999999999999e-12;
+EarthProp.MinStep = 0.001;
+EarthProp.MaxStep = 2700;
+EarthProp.MaxStepAttempts = 50;
+EarthProp.StopIfAccuracyIsViolated = true;
+
+Create Propagator SunProp;
+SunProp.FM = SunFM;
+SunProp.Type = RungeKutta89;
+SunProp.InitialStepSize = 300;
+SunProp.Accuracy = 9.999999999999999e-12;
+SunProp.MinStep = 0.001;
+SunProp.MaxStep = 86400;
+SunProp.MaxStepAttempts = 50;
+SunProp.StopIfAccuracyIsViolated = true;
+
+Create Propagator MarsProp;
+MarsProp.FM = MarsFM;
+MarsProp.Type = RungeKutta89;
+MarsProp.InitialStepSize = 60;
+MarsProp.Accuracy = 9.999999999999999e-12;
+MarsProp.MinStep = 0.001;
+MarsProp.MaxStep = 2700;
+MarsProp.MaxStepAttempts = 50;
+MarsProp.StopIfAccuracyIsViolated = true;
+
+%----------------------------------------
+%---------- Burns
+%----------------------------------------
+
+Create ImpulsiveBurn EarthDeparture;
+EarthDeparture.CoordinateSystem = Local;
+EarthDeparture.Origin = Earth;
+EarthDeparture.Axes = VNB;
+EarthDeparture.Element1 = 3.59;
+EarthDeparture.Element2 = 0;
+EarthDeparture.Element3 = 0;
+EarthDeparture.DecrementMass = false;
+EarthDeparture.Isp = 300;
+EarthDeparture.GravitationalAccel = 9.81;
+
+Create ImpulsiveBurn MarsArrival;
+MarsArrival.CoordinateSystem = Local;
+MarsArrival.Origin = Mars;
+MarsArrival.Axes = VNB;
+MarsArrival.Element1 = -1.93;
+MarsArrival.Element2 = 0;
+MarsArrival.Element3 = 0;
+MarsArrival.DecrementMass = false;
+MarsArrival.Isp = 300;
+MarsArrival.GravitationalAccel = 9.81;
+
+%----------------------------------------
+%---------- Solvers
+%----------------------------------------
+
+Create DifferentialCorrector DC1;
+DC1.ShowProgress = true;
+DC1.ReportStyle = Normal;
+DC1.ReportFile = 'DifferentialCorrectorDC1.data';
+DC1.MaximumIterations = 30;
+DC1.DerivativeMethod = ForwardDifference;
+DC1.Algorithm = NewtonRaphson;
+
+%----------------------------------------
+%---------- Subscribers
+%----------------------------------------
+
+Create OpenFramesInterface DefaultOrbitView;
+DefaultOrbitView.SolverIterations = Current;
+DefaultOrbitView.UpperLeft = [ 0.0188235294117647 0.01907032181168057 ];
+DefaultOrbitView.Size = [ 0.5988235294117648 0.5971394517282479 ];
+DefaultOrbitView.RelativeZOrder = 71;
+DefaultOrbitView.Maximized = true;
+DefaultOrbitView.Add = {Spacecraft, Earth, Mars, Sun};
+DefaultOrbitView.View = {DefaultOrbitView_View};
+DefaultOrbitView.CoordinateSystem = EarthMJ2000Eq;
+DefaultOrbitView.DrawObject = [ true true true true ];
+DefaultOrbitView.DrawTrajectory = [ true true true true ];
+DefaultOrbitView.DrawAxes = [ false false false false ];
+DefaultOrbitView.DrawXYPlane = [ false false false false ];
+DefaultOrbitView.DrawLabel = [ true true true true ];
+DefaultOrbitView.DrawUsePropLabel = [ false false false false ];
+DefaultOrbitView.DrawCenterPoint = [ true true true true ];
+DefaultOrbitView.DrawEndPoints = [ true true true true ];
+DefaultOrbitView.DrawVelocity = [ false false false false ];
+DefaultOrbitView.DrawGrid = [ false false false false ];
+DefaultOrbitView.DrawLineWidth = [ 2 2 2 2 ];
+DefaultOrbitView.DrawMarkerSize = [ 10 10 10 10 ];
+DefaultOrbitView.DrawFontSize = [ 20 20 20 20 ];
+DefaultOrbitView.Axes = On;
+DefaultOrbitView.AxesLength = 12756.2726;
+DefaultOrbitView.AxesLabels = On;
+DefaultOrbitView.FrameLabel = Off;
+DefaultOrbitView.XYPlane = On;
+DefaultOrbitView.EclipticPlane = Off;
+DefaultOrbitView.EnableStars = On;
+DefaultOrbitView.StarCatalog = 'inp_StarsHYGv3.txt';
+DefaultOrbitView.StarCount = 40000;
+DefaultOrbitView.MinStarMag = -2;
+DefaultOrbitView.MaxStarMag = 6;
+DefaultOrbitView.MinStarPixels = 1;
+DefaultOrbitView.MaxStarPixels = 10;
+DefaultOrbitView.MinStarDimRatio = 0.5;
+DefaultOrbitView.ShowPlot = true;
+DefaultOrbitView.ShowToolbar = true;
+DefaultOrbitView.SolverIterLastN = 1;
+DefaultOrbitView.ShowVR = false;
+DefaultOrbitView.PlaybackTimeScale = 3600;
+DefaultOrbitView.MultisampleAntiAliasing = On;
+DefaultOrbitView.MSAASamples = 2;
+DefaultOrbitView.DrawFontPosition = {'Top-Right', 'Top-Right', 'Top-Right', 'Top-Right'};
+
+Create ReportFile TransferReport;
+TransferReport.SolverIterations = Current;
+TransferReport.UpperLeft = [ 0 0 ];
+TransferReport.Size = [ 0 0 ];
+TransferReport.RelativeZOrder = 0;
+TransferReport.Maximized = false;
+TransferReport.Filename = 'TransferReport.txt';
+TransferReport.Precision = 16;
+TransferReport.Add = {Spacecraft.A1ModJulian, Spacecraft.X, Spacecraft.Y, Spacecraft.Z, Spacecraft.VX, Spacecraft.VY, Spacecraft.VZ, Spacecraft.Earth.RMAG, Spacecraft.Mars.RMAG};
+TransferReport.WriteHeaders = true;
+TransferReport.LeftJustify = On;
+TransferReport.ZeroFill = Off;
+TransferReport.FixedWidth = false;
+TransferReport.Delimiter = ',';
+TransferReport.ColumnWidth = 23;
+TransferReport.WriteReport = true;
+TransferReport.AppendToExistingFile = false;
+
+%----------------------------------------
+%---------- Arrays, Variables, Strings
+%----------------------------------------
+Create Variable LaunchEpoch TOF;
+
+
+%----------------------------------------
+%---------- Mission Sequence
+%----------------------------------------
+
+LaunchEpoch = 31274.5;
+
+
+
+%----------------------------------------
+%---------- User Objects
+%----------------------------------------
+
+Create OpenFramesView DefaultOrbitView_View;
+DefaultOrbitView_View.ViewFrame = CoordinateSystem;
+DefaultOrbitView_View.ViewTrajectory = Off;
+DefaultOrbitView_View.InertialFrame = Off;
+DefaultOrbitView_View.SetDefaultLocation = On;
+DefaultOrbitView_View.DefaultEye = [ 30000 0 0 ];
+DefaultOrbitView_View.DefaultCenter = [ 0 0 0 ];
+DefaultOrbitView_View.DefaultUp = [ 0 0 1 ];
+DefaultOrbitView_View.SetCurrentLocation = On;
+DefaultOrbitView_View.CurrentEye = [ 108856397.0450446 -438931182.9917208 948873010.2450552 ];
+DefaultOrbitView_View.CurrentCenter = [ -1.490116119384766e-08 -2.384185791015625e-07 2.384185791015625e-07 ];
+DefaultOrbitView_View.CurrentUp = [ -0.9936685849998587 -0.003685647082471766 0.1122905124663791 ];
+DefaultOrbitView_View.FOVy = 45;
+
+
+%----------------------------------------
+%---------- Mission Sequence
+%----------------------------------------
+
+%BeginMissionSequence;
+
+%TOF = 259;
+
+%Target DC1 {SolveMode = Solve, ExitMode = SaveAndContinue, ShowProgressWindow = true};
+
+%   Vary DC1(EarthDeparture.Element1 = 3.73, {Perturbation = 0.001, Lower = 2.5, Upper = 5.5, MaxStep = 0.1});
+% Vary DC1(TOF = 259, {Perturbation = 1.0, Lower = 200, Upper = 300, MaxStep = 5.0});
+
+%   Propagate EarthProp(Spacecraft) {Spacecraft.Earth.Periapsis};
+%   Maneuver EarthDeparture(Spacecraft);
+% Propagate SunProp(Spacecraft) {Spacecraft.ElapsedDays = TOF};
+%   Achieve DC1(Spacecraft.Mars.RMAG = 3696, {Tolerance = 1000});
+
+%EndTarget;
+
+%Maneuver MarsArrival(Spacecraft);
+%Propagate MarsProp(Spacecraft) {Spacecraft.Mars.Apoapsis};
+
+
+%Propagate EarthProp(Spacecraft) {Spacecraft.Earth.Apoapsis};
+%Maneuver EarthDeparture(Spacecraft);
+%Propagate SunProp(Spacecraft) {Spacecraft.ElapsedDays = 259};
+%Maneuver MarsArrival(Spacecraft);
+%Propagate MarsProp(Spacecraft) {Spacecraft.Mars.Apoapsis};
+
+Create Variable LaunchEpoch;
+Create Variable TOF;
+
+GMAT LaunchEpoch = 32918;
+GMAT TOF = 259;
+
+BeginMissionSequence;
+
+Target DC1 {SolveMode = Solve, ExitMode = SaveAndContinue, ShowProgressWindow = true};
+
+   Vary DC1(LaunchEpoch = 32918, {Perturbation = 1.0, Lower = 32000, Upper = 33340.0, MaxStep = 0.5});
+
+   GMAT Spacecraft.Epoch = LaunchEpoch;
+
+   Propagate EarthProp(Spacecraft) {Spacecraft.Earth.Periapsis};
+   Maneuver EarthDeparture(Spacecraft);
+   Propagate SunProp(Spacecraft) {Spacecraft.ElapsedDays = TOF};
+
+   Achieve DC1(Spacecraft.Mars.RMAG = 3696, {Tolerance = 1000});
+
+EndTarget;
